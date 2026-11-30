@@ -8,7 +8,6 @@ st.set_page_config(page_title="Scanner Opções B3", page_icon="📊", layout="c
 st.title("📊 Scanner Opções B3")
 st.caption("Gráfico Diário | Top 50 Liquidez B3")
 
-# Controles e Filtros na Tela Inicial
 with st.expander("⚙️ Configurações e Filtros", expanded=True):
     filtrar_volume = st.checkbox("📊 Exigir Volume acima da Média (20 dias)", value=False)
     tolerancia_pct = st.slider("Distância máxima da MM20 (%)", min_value=0.1, max_value=2.0, value=0.5, step=0.1)
@@ -33,7 +32,6 @@ restante_top_50 = [
 
 todos_ativos = top_20_opcoes + restante_top_50
 
-# Guarda os dados na memoria da sessao para o grafico funcionar sem recarregar tudo
 if "dados_scan" not in st.session_state:
     st.session_state.dados_scan = None
 
@@ -59,7 +57,6 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
                 ontem = df.iloc[-2]
                 data_referencia = df.index[-1].strftime('%d/%m/%Y')
 
-                # Dados do candle atual (hoje)
                 abertura = float(hoje['Open'])
                 maxima = float(hoje['High'])
                 minima = float(hoje['Low'])
@@ -69,11 +66,9 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
                 mm20_hoje = float(hoje['MM20'])
                 mm20_ontem = float(ontem['MM20'])
 
-                # Dados do candle anterior (ontem)
                 maxima_ontem = float(ontem['High'])
                 minima_ontem = float(ontem['Low'])
 
-                # Filtro de Volume opcional
                 if filtrar_volume and (volume_hoje <= vol_medio):
                     continue
 
@@ -84,7 +79,6 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
                 sombra_inf = min(abertura, fechamento) - minima
                 sombra_sup = maxima - max(abertura, fechamento)
 
-                # Tendencia principal pela MM20
                 tendencia_alta = (mm20_hoje > mm20_ontem) and (fechamento > mm20_hoje)
                 tendencia_baixa = (mm20_hoje < mm20_ontem) and (fechamento < mm20_hoje)
 
@@ -92,9 +86,7 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
                 premio_alvo = round(fechamento * 0.05, 2)
                 sinalizou = False
 
-                # ==========================================================
                 # SETUP 1: PULLBACK MM20 + MARTELO
-                # ==========================================================
                 pullback_alta = (minima <= mm20_hoje * (1 + TOLERANCIA_MEDIA)) and (fechamento >= mm20_hoje)
                 pullback_baixa = (maxima >= mm20_hoje * (1 - TOLERANCIA_MEDIA)) and (fechamento <= mm20_hoje)
 
@@ -116,15 +108,11 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
                     else:
                         martelo_outros.append(item_m)
 
-                # ==========================================================
-                # SETUP 2: PULLBACK MM20 + INSIDE BAR A FAVOR DA TENDENCIA
-                # ==========================================================
+                # SETUP 2: PULLBACK MM20 + INSIDE BAR
                 eh_inside_bar = (maxima < maxima_ontem) and (minima > minima_ontem)
-                # Verifica se o inside bar ou o candle mae encostou/chegou perto da MM20
                 perto_mm20_alta = (min(minima, minima_ontem) <= mm20_hoje * (1 + TOLERANCIA_MEDIA)) and (fechamento >= mm20_hoje)
                 perto_mm20_baixa = (max(maxima, maxima_ontem) >= mm20_hoje * (1 - TOLERANCIA_MEDIA)) and (fechamento <= mm20_hoje)
 
-                # Exige candle do inside bar fechando a favor da direcao principal
                 inside_call = tendencia_alta and eh_inside_bar and perto_mm20_alta and (fechamento > abertura)
                 inside_put = tendencia_baixa and eh_inside_bar and perto_mm20_baixa and (fechamento < abertura)
 
@@ -143,7 +131,6 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
                     else:
                         inside_outros.append(item_i)
 
-                # Salva os ultimos 35 pregoes dos ativos sinalizados para o grafico
                 if sinalizou:
                     historicos_graficos[ativo_limpo] = df.tail(35)
 
@@ -159,7 +146,6 @@ if st.button("🔍 Rodar Varredura Agora", type="primary", use_container_width=T
             "graficos": historicos_graficos
         }
 
-# Exibicao dos Resultados
 if st.session_state.dados_scan is not None:
     res = st.session_state.dados_scan
     st.success(f"Pregão analisado: **{res['data']}**")
@@ -169,7 +155,6 @@ if st.session_state.dados_scan is not None:
 
     aba1, aba2 = st.tabs([f"🔨 Martelo ({qtd_martelo})", f"📦 Inside Bar ({qtd_inside})"])
 
-    # ABA 1: MARTELO
     with aba1:
         if len(res["martelo_top20"]) > 0:
             st.subheader("🔥 Top 20 Liquidez")
@@ -180,7 +165,6 @@ if st.session_state.dados_scan is not None:
         if qtd_martelo == 0:
             st.info("Nenhuma ação armou o setup Martelo na MM20 hoje.")
 
-    # ABA 2: INSIDE BAR
     with aba2:
         if len(res["inside_top20"]) > 0:
             st.subheader("🔥 Top 20 Liquidez")
@@ -191,7 +175,6 @@ if st.session_state.dados_scan is not None:
         if qtd_inside == 0:
             st.info("Nenhuma ação armou o setup Inside Bar na MM20 hoje.")
 
-    # SECAO DO GRAFICO INTERATIVO
     ativos_encontrados = list(res["graficos"].keys())
     if len(ativos_encontrados) > 0:
         st.divider()
@@ -220,5 +203,5 @@ if st.session_state.dados_scan is not None:
             line=dict(color='#2979FF', width=2)
         ))
 
-        fig.update_layout(
-            height=400,
+        fig.update_layout(height=400, margin=dict(l=10, r=10, t=30, b=10), xaxis_rangeslider_visible=False, template="plotly_dark")
+        st.plotly_chart(fig, use_container_width=True)
